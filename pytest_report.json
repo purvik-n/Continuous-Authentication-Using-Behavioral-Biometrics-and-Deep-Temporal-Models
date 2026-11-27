@@ -1,0 +1,85 @@
+{
+  "status": "passed",
+  "exit_code": 0,
+  "total_tests": 48,
+  "passed": 48,
+  "failed": 0,
+  "skipped": 0,
+  "duration_seconds": 26.76,
+  "suites": [
+    {
+      "name": "Admin API & RBAC Security",
+      "file": "tests/test_admin_api.py",
+      "tests": 10,
+      "passed": 10,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "Isolation Forest Anomaly Model & Drift",
+      "file": "tests/test_anomaly_model.py",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "Authentication & Brute-Force Lockout",
+      "file": "tests/test_auth_api.py",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "test_demo_mode.py",
+      "file": "tests/test_demo_mode.py",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "Employee Session Isolation & Privacy",
+      "file": "tests/test_employee_api.py",
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "Backend Hardening & Rate Limiting",
+      "file": "tests/test_hardening.py",
+      "tests": 6,
+      "passed": 6,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "Network Telemetry & Impossible Travel",
+      "file": "tests/test_network_monitor.py",
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "Privacy Verification & Zero Raw Key Leakage",
+      "file": "tests/test_privacy.py",
+      "tests": 3,
+      "passed": 3,
+      "failed": 0,
+      "status": "PASSED"
+    },
+    {
+      "name": "Biometrics & Telemetry WebSocket",
+      "file": "tests/test_websocket.py",
+      "tests": 4,
+      "passed": 4,
+      "failed": 0,
+      "status": "PASSED"
+    }
+  ],
+  "coverage": "Every API endpoint, WebSocket lifecycle, Privacy invariants, and Behavioral Anomaly scoring engine tested",
+  "timestamp": "2026-11-15 22:23:29"
+}

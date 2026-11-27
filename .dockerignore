@@ -1,0 +1,26 @@
+# Git
+.git
+.github
+
+# Node & Frontend Build Artifacts
+frontend/node_modules
+frontend/dist
+node_modules
+dist
+
+# Python & Virtual Environments
+backend/venv
+venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache
+
+# Environment variables & local databases
+.env
+*.log
+
+# Documentation security reports
+docs/security/zap_report.html
+docs/security/zap_report.json

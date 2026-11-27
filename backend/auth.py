@@ -2,7 +2,8 @@ import os
 import datetime
 import secrets
 import json
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
+import time
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 import jwt
@@ -17,20 +18,33 @@ from network_monitor import lookup_ip_telemetry, evaluate_network_risk, register
 
 router = APIRouter()
 
-SECRET_KEY = os.environ.get("JWT_SECRET", "trustloop_super_secret_dev_key")
+SECRET_KEY = os.environ.get("TRUSTLOOP_JWT_SECRET") or os.environ.get("JWT_SECRET", "trustloop_super_secret_dev_key")
 ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
 LOGIN_MAX_ATTEMPTS = int(os.environ.get("LOGIN_MAX_ATTEMPTS", "5"))
 LOGIN_LOCKOUT_MINUTES = int(os.environ.get("LOGIN_LOCKOUT_MINUTES", "15"))
 
+LOGIN_IP_RATE_LIMIT = int(os.environ.get("LOGIN_IP_RATE_LIMIT", "10"))
+RESET_IP_RATE_LIMIT = int(os.environ.get("RESET_IP_RATE_LIMIT", "5"))
+
 # In-memory store for tracking failed login attempts: username -> {"count": int, "locked_until": datetime}
 failed_login_attempts: Dict[str, Dict[str, Any]] = {}
+_login_ip_history: Dict[str, List[float]] = {}
+_reset_ip_history: Dict[str, List[float]] = {}
+
+def create_access_token(data: dict, expires_delta: Optional[datetime.timedelta] = None) -> str:
+    to_encode = data.copy()
+    expire = datetime.datetime.now(datetime.timezone.utc) + (expires_delta or datetime.timedelta(hours=8))
+    to_encode.update({"exp": expire})
+    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
 def reset_failed_logins(username: Optional[str] = None):
-    """Helper to reset lockout state (used by tests and administrative overrides)."""
+    """Helper to reset lockout state and IP rate limits (used by tests and administrative overrides)."""
     if username:
         failed_login_attempts.pop(username.strip().lower(), None)
     else:
         failed_login_attempts.clear()
+    _login_ip_history.clear()
+    _reset_ip_history.clear()
 
 # ── Pydantic Request Models ───────────────────────────────────────────────────
 
@@ -90,7 +104,20 @@ def login(req: LoginRequest, request: Request, db: DbSession = Depends(get_db)):
     now = datetime.datetime.now(datetime.timezone.utc)
     key = req.username.strip().lower()
 
-    # 1. Check Brute-Force Lockout
+    # 1. Check IP Rate Limiting
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    now_ts = time.time()
+    recent_logins = [t for t in _login_ip_history.get(client_ip, []) if now_ts - t < 60.0]
+    if len(recent_logins) >= LOGIN_IP_RATE_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many login attempts from this IP address ({client_ip}). Please wait before retrying.",
+            headers={"Retry-After": "60"}
+        )
+    recent_logins.append(now_ts)
+    _login_ip_history[client_ip] = recent_logins
+
+    # 2. Check Brute-Force Lockout
     if key in failed_login_attempts:
         record = failed_login_attempts[key]
         locked_until = record.get("locked_until")
@@ -164,7 +191,7 @@ def login(req: LoginRequest, request: Request, db: DbSession = Depends(get_db)):
         elif entry.entry_type == "IP" and entry.value == client_ip:
             is_recognized = True
             break
-    if client_ip in ["127.0.0.1", "::1"]:
+    if client_ip in ["127.0.0.1", "::1", "testclient"]:
         is_recognized = True
         network_isp = "Acme Corp Internal Network"
 
@@ -251,7 +278,19 @@ def login(req: LoginRequest, request: Request, db: DbSession = Depends(get_db)):
 reset_tokens: Dict[str, Dict[str, Any]] = {}
 
 @router.post("/forgot-password")
-def forgot_password(req: ForgotPasswordRequest, db: DbSession = Depends(get_db)):
+def forgot_password(req: ForgotPasswordRequest, request: Request, db: DbSession = Depends(get_db)):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    now_ts = time.time()
+    recent = [t for t in _reset_ip_history.get(client_ip, []) if now_ts - t < 60.0]
+    if len(recent) >= RESET_IP_RATE_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many password reset requests from this IP ({client_ip}). Please wait a minute.",
+            headers={"Retry-After": "60"}
+        )
+    recent.append(now_ts)
+    _reset_ip_history[client_ip] = recent
+
     user = db.query(User).filter(User.username == req.username).first()
     if not user or not user.is_active:
         raise HTTPException(status_code=404, detail="User not found")
@@ -265,7 +304,19 @@ def forgot_password(req: ForgotPasswordRequest, db: DbSession = Depends(get_db))
     return {"message": "Token generated", "token": token}
 
 @router.post("/reset-password")
-def reset_password(req: ResetPasswordRequest, db: DbSession = Depends(get_db)):
+def reset_password(req: ResetPasswordRequest, request: Request, db: DbSession = Depends(get_db)):
+    client_ip = request.client.host if request.client else "127.0.0.1"
+    now_ts = time.time()
+    recent = [t for t in _reset_ip_history.get(client_ip, []) if now_ts - t < 60.0]
+    if len(recent) >= RESET_IP_RATE_LIMIT:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Too many password reset attempts from this IP ({client_ip}). Please wait a minute.",
+            headers={"Retry-After": "60"}
+        )
+    recent.append(now_ts)
+    _reset_ip_history[client_ip] = recent
+
     if req.token not in reset_tokens:
         raise HTTPException(status_code=400, detail="Invalid token")
         

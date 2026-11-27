@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-10-27T17:29:38.722260+00:00",
+  "target": "testclient",
+  "total_attacks": 3,
+  "detected_count": 3,
+  "all_detected": true,
+  "results": [
+    {
+      "attack_id": "attack_a_bot_replay",
+      "name": "Robotic Keystroke Replay Bot",
+      "type": "Keystroke & Mouse Kinematic Anomaly",
+      "details": "Replaying perfectly regular keystrokes (dwell: 50ms, flight: 100ms, zero variance, straight mouse swipes)",
+      "initial_trust": 100.0,
+      "post_attack_trust": 76.9,
+      "risk_score": 23.1,
+      "weighted_drift": 0.823,
+      "detected": true,
+      "status": "DETECTED",
+      "mitigation": "Flagged as robotic replay; continuous authentication trust degraded"
+    },
+    {
+      "attack_id": "attack_b_impostor",
+      "name": "Impostor Typing & Mouse Kinematics",
+      "type": "Behavioral Biometric Impersonation",
+      "details": "Hunt-and-peck typist (dwell: 420ms, flight: 350ms) with jerky high-curvature mouse movement (7.5)",
+      "initial_trust": 100.0,
+      "post_attack_trust": 39.5,
+      "risk_score": 60.5,
+      "weighted_drift": 6.795,
+      "detected": true,
+      "status": "DETECTED",
+      "mitigation": "Isolation Forest anomaly triggered; session dropped into Lock territory"
+    },
+    {
+      "attack_id": "attack_c_suspicious_ip",
+      "name": "Suspicious New IP & Tor Exit Node",
+      "type": "Network Intelligence & Ingress Threat",
+      "details": "Connection routed through known Tor exit node (185.220.101.5) with anonymous relay fingerprint",
+      "ip_address": "185.220.101.5",
+      "network_risk_score": 60.0,
+      "severity": "high",
+      "detected": true,
+      "status": "DETECTED",
+      "mitigation": "Flagged as Tor exit node; network risk raised to critical"
+    }
+  ]
+}

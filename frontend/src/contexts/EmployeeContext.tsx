@@ -310,30 +310,31 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           left: 0,
           right: 0,
           bottom: 0,
-          backgroundColor: 'rgba(16, 24, 40, 0.85)',
-          backdropFilter: 'blur(8px)',
+          backgroundColor: 'rgba(5, 8, 15, 0.88)',
+          backdropFilter: 'blur(12px)',
+          WebkitBackdropFilter: 'blur(12px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           zIndex: 9999,
           padding: '24px'
         }}>
-          <div className="card" style={{ maxWidth: '480px', width: '100%', textAlign: 'center', border: '1px solid var(--accent-danger)' }}>
-            <div style={{ display: 'inline-flex', padding: '16px', backgroundColor: 'rgba(240, 68, 56, 0.1)', borderRadius: '50%', marginBottom: '16px' }}>
-              <Lock size={40} color="var(--accent-danger)" />
+          <div className="card" style={{ maxWidth: '480px', width: '100%', textAlign: 'center', border: '1px solid var(--accent-danger)', backgroundColor: 'var(--bg-surface)', boxShadow: 'var(--shadow-glow-red)' }}>
+            <div style={{ display: 'inline-flex', padding: '16px', backgroundColor: 'var(--accent-danger-subtle)', border: '1px solid var(--accent-danger-border)', borderRadius: '50%', marginBottom: '18px' }}>
+              <Lock size={36} color="var(--accent-danger)" />
             </div>
-            <h2 className="display-font" style={{ fontSize: '24px', marginBottom: '8px' }}>Session Locked</h2>
-            <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-              Your behavioral biometric trust score fell below the acceptable threshold. To protect company assets, your session has been suspended.
+            <h2 className="display-font" style={{ fontSize: '24px', fontWeight: '700', marginBottom: '8px', color: 'var(--text-primary)' }}>Session Quarantined</h2>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '13px', lineHeight: '1.5', marginBottom: '22px' }}>
+              Your continuous behavioral biometric trust score fell below the acceptable threshold ({trustScore}% &lt; 50%). Active tokens have been suspended to protect organizational assets.
             </p>
-            <div style={{ backgroundColor: 'var(--bg-elevated)', padding: '16px', borderRadius: '8px', marginBottom: '24px', textAlign: 'left' }}>
+            <div style={{ backgroundColor: 'var(--bg-elevated)', padding: '16px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', marginBottom: '22px', textAlign: 'left' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Current Trust Score</span>
-                <span className="mono-font" style={{ color: 'var(--accent-danger)', fontWeight: 600 }}>{trustScore} / 100</span>
+                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Evaluated Trust Score</span>
+                <span className="mono-font" style={{ color: 'var(--accent-danger)', fontWeight: '700' }}>{trustScore} / 100</span>
               </div>
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Trigger Condition</span>
-                <span style={{ fontSize: '12px' }}>Dwell/Flight Pattern Deviation</span>
+                <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Quarantine Trigger</span>
+                <span style={{ fontSize: '12px', color: 'var(--text-primary)', fontWeight: '500' }}>Dwell/Flight Biometric Anomaly</span>
               </div>
             </div>
             <button 
@@ -341,7 +342,7 @@ export const EmployeeProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               style={{ width: '100%' }}
               onClick={handleReauth}
             >
-              Re-Authenticate (Demo Bypass)
+              Re-Authenticate & Clear Quarantine
             </button>
           </div>
         </div>

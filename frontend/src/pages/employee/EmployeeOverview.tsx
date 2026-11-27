@@ -79,15 +79,15 @@ export default function EmployeeOverview() {
           <div style={{ backgroundColor: 'var(--bg-elevated)', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-subtle)', marginBottom: '28px', textAlign: 'left' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
               <span style={{ fontSize: '14px', fontWeight: 600 }}>Enrollment Progress</span>
-              <span className="mono-font" style={{ fontSize: '13px', color: 'var(--accent-primary)', fontWeight: 600 }}>
+              <span className="mono-font" style={{ fontSize: '13px', color: 'var(--accent-primary)', fontWeight: 600, background: 'transparent', padding: 0 }}>
                 {batchesCollected} / 15 Batches ({progressPercent}%)
               </span>
             </div>
-            <div style={{ width: '100%', height: '12px', backgroundColor: 'rgba(0,0,0,0.06)', borderRadius: '6px', overflow: 'hidden' }}>
+            <div style={{ width: '100%', height: '12px', backgroundColor: 'var(--bg-base)', border: '1px solid var(--border-subtle)', borderRadius: '6px', overflow: 'hidden' }}>
               <div 
                 style={{ 
                   height: '100%', 
-                  width: `${Math.max(5, progressPercent)}%`, 
+                  width: `${progressPercent}%`, 
                   backgroundColor: 'var(--accent-primary)', 
                   borderRadius: '6px', 
                   transition: 'width 0.4s ease' 
@@ -103,7 +103,7 @@ export default function EmployeeOverview() {
           <button 
             className="btn-primary"
             style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '12px 24px', fontSize: '15px' }}
-            onClick={() => navigate('/employee/workspace')}
+            onClick={() => navigate('/dashboard/workspace')}
           >
             Launch Corporate Workspace to Complete Enrollment
             <ArrowRight size={18} />

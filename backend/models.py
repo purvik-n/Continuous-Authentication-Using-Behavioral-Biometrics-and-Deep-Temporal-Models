@@ -47,6 +47,8 @@ class Session(Base):
     avg_latency_ms = Column(Float, default=0.0)
     jitter_ms = Column(Float, default=0.0)
     reconnect_count = Column(Integer, default=0)
+    state = Column(String, default="MONITOR")  # "MONITOR", "STEP-UP", "LOCK"
+    explainability = Column(Text, default="[]")
     
     user = relationship("User", back_populates="sessions")
     network_events = relationship("NetworkEvent", back_populates="session")

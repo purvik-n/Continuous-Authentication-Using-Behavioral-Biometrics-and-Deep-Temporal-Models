@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL, WS_BASE_URL } from "../../config";
 import { 
   Map, Wifi, CheckCircle2, AlertTriangle, ShieldCheck, ShieldAlert,
-  Activity, Globe, Server, RefreshCw, Zap, Play, RotateCcw, Plus, Trash2, X
+  Activity, Globe, Server, RefreshCw, Zap, Play, RotateCcw, Plus, Trash2, X,
+  ExternalLink
 } from 'lucide-react';
 import { 
   ScatterChart, Scatter, XAxis, YAxis, Tooltip, ResponsiveContainer, 
@@ -60,6 +62,7 @@ interface AllowlistEntry {
 }
 
 export default function NetworkMap() {
+  const navigate = useNavigate();
   const [sessions, setSessions] = useState<NetworkSession[]>([]);
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [events, setEvents] = useState<NetworkEventItem[]>([]);
@@ -424,8 +427,27 @@ export default function NetworkMap() {
                   <h2 className="display-font" style={{ fontSize: '18px' }}>
                     Risk Score: {currentSession.network_risk_score} / 100
                   </h2>
-                  <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px' }}>
-                    {currentSession.full_name} ({currentSession.username}) • Session #{currentSession.session_id}
+                  <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>{currentSession.full_name} ({currentSession.username}) • Session #{currentSession.session_id}</span>
+                    <button
+                      onClick={() => navigate(`/admin/sessions/${currentSession.session_id}`)}
+                      style={{
+                        background: 'var(--accent-primary-subtle)',
+                        border: '1px solid var(--accent-primary-border)',
+                        color: 'var(--accent-primary)',
+                        padding: '2px 8px',
+                        borderRadius: '4px',
+                        fontSize: '11px',
+                        fontWeight: '600',
+                        cursor: 'pointer',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px'
+                      }}
+                    >
+                      <span>Full Telemetry</span>
+                      <ExternalLink size={11} />
+                    </button>
                   </div>
                 </div>
 

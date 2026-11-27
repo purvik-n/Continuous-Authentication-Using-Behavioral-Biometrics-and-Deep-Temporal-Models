@@ -1,25 +1,52 @@
 import React, { useEffect, useState } from 'react';
 import { API_BASE_URL } from "../../config";
-import { FileText, Download, CheckCircle, AlertTriangle, Activity } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { 
+  FileText, Download, CheckCircle, AlertTriangle, 
+  Activity, ArrowRight, ExternalLink, RefreshCw 
+} from 'lucide-react';
+import { 
+  Card, Button, StatusBadge, PageHeader, SkeletonLoader, EmptyState 
+} from '../../components/common';
+import { useToast } from '../../contexts/ToastContext';
 
 export default function AuditLog() {
+  const navigate = useNavigate();
+  const { success, error: toastError } = useToast();
   const [events, setEvents] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const fetchEvents = () => {
+    setLoading(true);
     const token = localStorage.getItem('trustloop_token') || '';
-    fetch(API_BASE_URL + '/api/admin/events', {
+    fetch(`${API_BASE_URL}/api/admin/events`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
       .then(r => r.json())
-      .then(data => { if (Array.isArray(data)) setEvents(data); })
-      .catch(console.error);
+      .then(data => {
+        if (Array.isArray(data)) setEvents(data);
+      })
+      .catch(err => {
+        toastError('Failed to fetch events', err.message);
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    fetchEvents();
   }, []);
 
   const getEventIcon = (type: string) => {
-    if (type.includes('Lock') || type.includes('Impostor')) return <AlertTriangle size={16} color="var(--accent-danger)" />;
-    if (type.includes('Risk') || type.includes('Elevated')) return <AlertTriangle size={16} color="var(--accent-warn)" />;
-    if (type.includes('Login') || type.includes('Re-Auth') || type.includes('Enrollment')) return <CheckCircle size={16} color="var(--accent-trust)" />;
-    return <Activity size={16} color="var(--accent-primary)" />;
+    if (type.includes('Lock') || type.includes('Impostor') || type.includes('Tor')) {
+      return <AlertTriangle size={15} color="var(--accent-danger)" />;
+    }
+    if (type.includes('Risk') || type.includes('Step-Up') || type.includes('Elevated')) {
+      return <AlertTriangle size={15} color="var(--accent-warn)" />;
+    }
+    if (type.includes('Login') || type.includes('Re-Auth') || type.includes('Enrollment') || type.includes('Verified')) {
+      return <CheckCircle size={15} color="var(--accent-trust)" />;
+    }
+    return <Activity size={15} color="var(--accent-primary)" />;
   };
 
   const handleExportCSV = () => {
@@ -36,65 +63,110 @@ export default function AuditLog() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    success('Export Complete', 'Audit log CSV downloaded.');
   };
 
   return (
-    <div style={{ padding: '24px', maxWidth: '1200px', margin: '0 auto' }}>
-      <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-        <div>
-          <h1 className="display-font" style={{ fontSize: '24px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <FileText color="var(--accent-primary)" />
-            Organization Audit Log
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', marginTop: '4px' }}>
-            Comprehensive log of all security events and access anomalies.
-          </p>
-        </div>
-        <button className="btn-primary" onClick={handleExportCSV} style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bg-surface)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)' }}>
-          <Download size={16} /> Export CSV
-        </button>
-      </header>
+    <div style={{ maxWidth: '1200px', margin: '0 auto' }}>
+      <PageHeader
+        title="Enterprise Security Audit Log"
+        subtitle="Immutable chronicle of authentication lifecycle events, biometric drift triggers, and quarantine transitions."
+        breadcrumbs={[
+          { label: 'Admin Console', to: '/admin/overview' },
+          { label: 'Audit Log' },
+        ]}
+        actions={
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <Button
+              variant="outline"
+              size="sm"
+              iconLeft={<RefreshCw size={14} />}
+              onClick={fetchEvents}
+            >
+              Refresh
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              iconLeft={<Download size={14} />}
+              onClick={handleExportCSV}
+              disabled={events.length === 0}
+            >
+              Export CSV
+            </Button>
+          </div>
+        }
+      />
 
-      <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-        <table style={{ width: '100%', textAlign: 'left', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr style={{ borderBottom: '1px solid var(--border-subtle)', backgroundColor: 'var(--bg-elevated)' }}>
-              {['Timestamp', 'Event Type', 'User', 'Score', 'Session ID'].map(h => (
-                <th key={h} style={{ padding: '12px 16px', color: 'var(--text-secondary)', fontWeight: '600', fontSize: '13px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {events.length === 0 ? (
-              <tr>
-                <td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  No events recorded yet.
-                </td>
-              </tr>
-            ) : (
-              events.map((e, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid var(--border-subtle)', backgroundColor: i % 2 === 0 ? 'transparent' : 'var(--bg-base)' }}>
-                  <td className="mono-font" style={{ padding: '12px 16px', fontSize: '13px' }}>{e.timestamp}</td>
-                  <td style={{ padding: '12px 16px', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '500' }}>
-                    {getEventIcon(e.event_type)}
-                    {e.event_type}
-                  </td>
-                  <td style={{ padding: '12px 16px' }}>
-                    <div style={{ fontWeight: '500', fontSize: '14px' }}>{e.full_name}</div>
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{e.username}</div>
-                  </td>
-                  <td className="mono-font" style={{ padding: '12px 16px', fontSize: '14px', fontWeight: '600', color: e.score < 60 ? 'var(--accent-danger)' : (e.score < 80 ? 'var(--accent-warn)' : 'var(--text-primary)') }}>
-                    {e.score ?? '—'}
-                  </td>
-                  <td className="mono-font" style={{ padding: '12px 16px', fontSize: '13px', color: 'var(--text-secondary)' }}>
-                    {e.session_id ? `#${e.session_id}` : '—'}
-                  </td>
+      <Card style={{ padding: 0, overflow: 'hidden' }}>
+        {loading ? (
+          <div style={{ padding: '24px' }}>
+            <SkeletonLoader variant="table-row" count={6} />
+          </div>
+        ) : events.length === 0 ? (
+          <EmptyState
+            title="No Security Events Recorded"
+            description="The audit log is currently clean. Active events will register continuously as employees interact."
+          />
+        ) : (
+          <div className="table-container" style={{ border: 'none' }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Event Type</th>
+                  <th>Employee</th>
+                  <th>Trust Score</th>
+                  <th>Session Reference</th>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+              </thead>
+              <tbody>
+                {events.map((e, i) => (
+                  <tr key={i}>
+                    <td className="mono-font" style={{ fontSize: '12px', whiteSpace: 'nowrap' }}>
+                      {e.timestamp}
+                    </td>
+                    <td style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: '500' }}>
+                      {getEventIcon(e.event_type)}
+                      <span style={{ color: 'var(--text-primary)' }}>{e.event_type}</span>
+                    </td>
+                    <td>
+                      <div style={{ fontWeight: '600', color: 'var(--text-primary)' }}>{e.full_name}</div>
+                      <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>ID: {e.username}</div>
+                    </td>
+                    <td className="mono-font" style={{ fontWeight: '700', color: e.score != null ? (e.score < 60 ? 'var(--accent-danger)' : (e.score < 80 ? 'var(--accent-warn)' : 'var(--accent-trust)')) : 'var(--text-tertiary)' }}>
+                      {e.score != null ? `${Math.round(e.score)}%` : '—'}
+                    </td>
+                    <td>
+                      {e.session_id ? (
+                        <button
+                          onClick={() => navigate(`/admin/sessions/${e.session_id}`)}
+                          style={{
+                            background: 'none',
+                            border: 'none',
+                            cursor: 'pointer',
+                            color: 'var(--accent-primary)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '4px',
+                            fontWeight: '600',
+                            fontSize: '12px',
+                          }}
+                        >
+                          <span className="mono-font">#{e.session_id}</span>
+                          <ExternalLink size={12} />
+                        </button>
+                      ) : (
+                        <span style={{ color: 'var(--text-tertiary)', fontSize: '12px' }}>System Engine</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
     </div>
   );
 }

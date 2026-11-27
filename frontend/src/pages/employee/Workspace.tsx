@@ -2,9 +2,13 @@ import React, { useState } from 'react';
 import { 
   Mail, CheckSquare, Search, Send, Clock, Star, Paperclip, 
   MoreHorizontal, Plus, Reply, Archive, Trash2, Tag, CheckCircle2,
-  AlertCircle, ChevronRight, CornerDownLeft
+  AlertCircle, ChevronRight, CornerDownLeft, ShieldCheck, Zap,
+  Key, Lock, AlertTriangle, Radio
 } from 'lucide-react';
 import { useEmployeeContext } from '../../contexts/EmployeeContext';
+import { Card, StatusBadge, Button, Modal } from '../../components/common';
+import { API_BASE_URL } from '../../config';
+import { useToast } from '../../contexts/ToastContext';
 
 interface EmailItem {
   id: string;
@@ -39,7 +43,7 @@ const EMAILS: EmailItem[] = [
     senderEmail: 'david.vance@acmecorp.internal',
     title: 'Director of Information Security',
     initials: 'DV',
-    avatarColor: '#335CFF',
+    avatarColor: 'var(--accent-primary)',
     subject: 'Q3 Enterprise Zero-Trust & Biometrics Policy Deployment',
     preview: 'Please review the updated biometric authentication policy before Friday COB...',
     body: [
@@ -60,7 +64,7 @@ const EMAILS: EmailItem[] = [
     senderEmail: 's.jenkins@acmecorp.internal',
     title: 'Lead Systems Architect',
     initials: 'SJ',
-    avatarColor: '#7F56D9',
+    avatarColor: '#8b5cf6',
     subject: 'Action Required: Production Database Migration Window',
     preview: 'The database schema cutover is scheduled for Saturday 02:00 UTC...',
     body: [
@@ -81,7 +85,7 @@ const EMAILS: EmailItem[] = [
     senderEmail: 'm.brody@acmecorp.internal',
     title: 'People Operations Lead',
     initials: 'MB',
-    avatarColor: '#12B76A',
+    avatarColor: 'var(--accent-trust)',
     subject: 'Annual Open Enrollment & Benefits Selection Period',
     preview: 'Open enrollment for health, dental, and 401(k) matching opens next Monday...',
     body: [
@@ -102,7 +106,7 @@ const EMAILS: EmailItem[] = [
     senderEmail: 'elena.r@acmecorp.internal',
     title: 'Senior Product Manager',
     initials: 'ER',
-    avatarColor: '#F79009',
+    avatarColor: 'var(--accent-warn)',
     subject: 'Customer Feedback Summary: Enterprise Dashboard v2',
     preview: 'Key takeaways from our UX research sessions with enterprise pilot clients...',
     body: [
@@ -120,21 +124,27 @@ const EMAILS: EmailItem[] = [
 
 const INITIAL_TASKS: Record<string, KanbanTask[]> = {
   todo: [
-    { id: 't1', title: 'Audit VPC ingress security groups', tag: 'SecOps', tagColor: '#335CFF', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Tomorrow', priority: 'High' },
-    { id: 't2', title: 'Implement rate-limiting for OAuth token exchange', tag: 'Backend', tagColor: '#7F56D9', assignee: 'Bob Jones', assigneeInitials: 'BJ', dueDate: 'Oct 02', priority: 'Medium' },
-    { id: 't3', title: 'Update internal compliance runbook documentation', tag: 'Documentation', tagColor: '#667085', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Oct 05', priority: 'Low' },
+    { id: 't1', title: 'Audit VPC ingress security groups', tag: 'SecOps', tagColor: 'var(--accent-primary)', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Tomorrow', priority: 'High' },
+    { id: 't2', title: 'Implement rate-limiting for OAuth token exchange', tag: 'Backend', tagColor: '#8b5cf6', assignee: 'Bob Jones', assigneeInitials: 'BJ', dueDate: 'Oct 02', priority: 'Medium' },
+    { id: 't3', title: 'Update internal compliance runbook documentation', tag: 'Documentation', tagColor: 'var(--text-tertiary)', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Oct 05', priority: 'Low' },
   ],
   in_progress: [
-    { id: 't4', title: 'Deploy TrustLoop behavioral daemon to staging fleet', tag: 'Infra', tagColor: '#12B76A', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Today', priority: 'High' },
-    { id: 't5', title: 'Refactor feature extractor windowing buffer', tag: 'ML Ops', tagColor: '#F79009', assignee: 'Bob Jones', assigneeInitials: 'BJ', dueDate: 'Friday', priority: 'Medium' },
+    { id: 't4', title: 'Deploy TrustLoop behavioral daemon to staging fleet', tag: 'Infra', tagColor: 'var(--accent-trust)', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Today', priority: 'High' },
+    { id: 't5', title: 'Refactor feature extractor windowing buffer', tag: 'ML Ops', tagColor: 'var(--accent-warn)', assignee: 'Bob Jones', assigneeInitials: 'BJ', dueDate: 'Friday', priority: 'Medium' },
   ],
   done: [
-    { id: 't6', title: 'Migrate user password hashes to argon2/bcrypt', tag: 'Security', tagColor: '#12B76A', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Completed', priority: 'High' },
-    { id: 't7', title: 'Setup telemetry pipeline for anomaly contribution telemetry', tag: 'Analytics', tagColor: '#335CFF', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Completed', priority: 'Medium' },
+    { id: 't6', title: 'Migrate user password hashes to argon2/bcrypt', tag: 'Security', tagColor: 'var(--accent-trust)', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Completed', priority: 'High' },
+    { id: 't7', title: 'Setup telemetry pipeline for anomaly contribution telemetry', tag: 'Analytics', tagColor: 'var(--accent-primary)', assignee: 'Alice Smith', assigneeInitials: 'AS', dueDate: 'Completed', priority: 'Medium' },
   ]
 };
 
 export default function Workspace() {
+  const { 
+    trustScore, isEnrolled, isLocked, isImpostor, setIsImpostor, 
+    alerts, handleReauth 
+  } = useEmployeeContext();
+  const { success, error: toastError } = useToast();
+
   const [activeView, setActiveView] = useState<'email' | 'kanban'>('email');
   const [selectedEmailId, setSelectedEmailId] = useState<string>('1');
   const [replyText, setReplyText] = useState('');
@@ -144,7 +154,11 @@ export default function Workspace() {
   const [newTaskTitle, setNewTaskTitle] = useState('');
   const [addingToColumn, setAddingToColumn] = useState<string | null>(null);
 
-  const { isEnrolled } = useEmployeeContext();
+  // Step-up verification state
+  const [stepUpOpen, setStepUpOpen] = useState(false);
+  const [stepUpPassword, setStepUpPassword] = useState('');
+  const [stepUpLoading, setStepUpLoading] = useState(false);
+
   const selectedEmail = EMAILS.find(e => e.id === selectedEmailId) || EMAILS[0];
 
   const handleSendReply = (e: React.FormEvent) => {
@@ -161,7 +175,7 @@ export default function Workspace() {
       id: `t_${Date.now()}`,
       title: newTaskTitle.trim(),
       tag: 'Task',
-      tagColor: '#335CFF',
+      tagColor: 'var(--accent-primary)',
       assignee: 'Alice Smith',
       assigneeInitials: 'AS',
       dueDate: 'Next Week',
@@ -175,68 +189,188 @@ export default function Workspace() {
     setAddingToColumn(null);
   };
 
+  const handleVerifyStepUp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setStepUpLoading(true);
+    try {
+      const token = localStorage.getItem('trustloop_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/employee/stepup`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ password: stepUpPassword })
+      });
+      if (!res.ok) throw new Error('Incorrect verification password');
+      handleReauth();
+      setStepUpOpen(false);
+      setStepUpPassword('');
+      success('Step-Up Verified', 'Identity confirmed. Session returned to MONITOR state.');
+    } catch (err: any) {
+      toastError('Verification Failed', err.message);
+    } finally {
+      setStepUpLoading(false);
+    }
+  };
+
+  const currentScore = Math.round(trustScore);
+  const stateVariant = isLocked ? 'LOCK' : (currentScore < 75 ? 'STEP-UP' : 'MONITOR');
+  const stateColor = isLocked ? 'var(--accent-danger)' : (currentScore < 75 ? 'var(--accent-warn)' : 'var(--accent-trust)');
+
   return (
-    <div style={{ padding: '24px', maxWidth: '1400px', margin: '0 auto', height: 'calc(100vh - 112px)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ maxWidth: '1440px', margin: '0 auto', height: 'calc(100vh - 108px)', display: 'flex', flexDirection: 'column' }}>
       
-      {/* Workspace Top Bar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-        <div>
-          <h1 className="display-font" style={{ fontSize: '22px', display: 'flex', alignItems: 'center', gap: '8px', margin: 0 }}>
-            Enterprise Workspace
-          </h1>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: '4px 0 0 0' }}>
-            {!isEnrolled 
-              ? "Interact naturally with corporate mail and project boards to establish your baseline profile." 
-              : "Continuous behavioral verification active. Interacting with daily tasks verifies your live identity."}
-          </p>
+      {/* Top Live Trust & Security Gauge Banner */}
+      <div
+        className="card"
+        style={{
+          padding: '16px 20px',
+          marginBottom: '16px',
+          backgroundColor: 'var(--bg-surface)',
+          border: '1px solid var(--border-subtle)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '16px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flex: 1, minWidth: '320px' }}>
+          {/* Trust Score Gauge Indicator */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <div
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '12px',
+                backgroundColor: 'var(--bg-elevated)',
+                border: `1px solid ${stateColor}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: stateColor,
+                boxShadow: `0 0 16px ${stateColor}33`,
+              }}
+            >
+              <ShieldCheck size={24} />
+            </div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span className="display-font mono-font" style={{ fontSize: '20px', fontWeight: '700', color: stateColor }}>
+                  {currentScore}%
+                </span>
+                <StatusBadge status={stateVariant} size="sm" />
+              </div>
+              <div style={{ fontSize: '11px', color: 'var(--text-tertiary)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Continuous Biometric Fidelity
+              </div>
+            </div>
+          </div>
+
+          {/* Continuous Gauge Bar */}
+          <div style={{ flex: 1, maxWidth: '280px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div style={{ height: '6px', backgroundColor: 'var(--bg-elevated)', borderRadius: '3px', overflow: 'hidden' }}>
+              <div
+                style={{
+                  height: '100%',
+                  width: `${Math.max(4, currentScore)}%`,
+                  backgroundColor: stateColor,
+                  boxShadow: `0 0 10px ${stateColor}`,
+                  transition: 'width 0.4s ease-out, background-color 0.3s',
+                }}
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-tertiary)' }}>
+              <span>LOCK (50%)</span>
+              <span>STEP-UP (75%)</span>
+              <span>MONITOR (100%)</span>
+            </div>
+          </div>
         </div>
 
-        {/* View Switcher Toggle */}
-        <div style={{ display: 'flex', backgroundColor: 'var(--bg-elevated)', borderRadius: '8px', padding: '4px', border: '1px solid var(--border-subtle)' }}>
-          <button
-            type="button"
-            onClick={() => setActiveView('email')}
-            style={{
-              padding: '6px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer',
-              backgroundColor: activeView === 'email' ? 'var(--bg-surface)' : 'transparent',
-              color: activeView === 'email' ? 'var(--text-primary)' : 'var(--text-secondary)',
-              fontWeight: activeView === 'email' ? '600' : '500',
-              boxShadow: activeView === 'email' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', transition: 'all 0.15s'
-            }}
+        {/* Impostor Simulator Toggle & Step-Up Trigger */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          {stateVariant === 'STEP-UP' && (
+            <Button
+              variant="danger"
+              size="sm"
+              iconLeft={<Key size={14} />}
+              onClick={() => setStepUpOpen(true)}
+            >
+              Resolve Step-Up Challenge
+            </Button>
+          )}
+
+          <Button
+            variant={isImpostor ? 'danger' : 'outline'}
+            size="sm"
+            iconLeft={<Zap size={14} />}
+            onClick={() => setIsImpostor(!isImpostor)}
+            title="Inject anomalous typing cadence & erratic mouse velocity"
           >
-            <Mail size={15} /> Corporate Mail
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView('kanban')}
-            style={{
-              padding: '6px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer',
-              backgroundColor: activeView === 'kanban' ? 'var(--bg-surface)' : 'transparent',
-              color: activeView === 'kanban' ? 'var(--text-primary)' : 'var(--text-secondary)',
-              fontWeight: activeView === 'kanban' ? '600' : '500',
-              boxShadow: activeView === 'kanban' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
-              display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', transition: 'all 0.15s'
-            }}
-          >
-            <CheckSquare size={15} /> Sprint Kanban
-          </button>
+            {isImpostor ? 'Impostor Drift Active' : 'Test Impostor Simulation'}
+          </Button>
+
+          {/* View Switcher Toggle */}
+          <div style={{ display: 'flex', backgroundColor: 'var(--bg-elevated)', borderRadius: 'var(--radius-sm)', padding: '3px', border: '1px solid var(--border-subtle)' }}>
+            <button
+              type="button"
+              onClick={() => setActiveView('email')}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeView === 'email' ? 'var(--bg-surface)' : 'transparent',
+                color: activeView === 'email' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                fontWeight: activeView === 'email' ? '600' : '500',
+                fontSize: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                transition: 'all 0.15s',
+              }}
+            >
+              <Mail size={14} /> Corporate Mail
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('kanban')}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '6px',
+                border: 'none',
+                cursor: 'pointer',
+                backgroundColor: activeView === 'kanban' ? 'var(--bg-surface)' : 'transparent',
+                color: activeView === 'kanban' ? 'var(--text-primary)' : 'var(--text-secondary)',
+                fontWeight: activeView === 'kanban' ? '600' : '500',
+                fontSize: '12px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '6px',
+                transition: 'all 0.15s',
+              }}
+            >
+              <CheckSquare size={14} /> Sprint Kanban
+            </button>
+          </div>
         </div>
       </div>
 
       {/* EMAIL CLIENT VIEW */}
       {activeView === 'email' && (
-        <div className="card" style={{ flex: 1, padding: 0, display: 'grid', gridTemplateColumns: '380px 1fr', overflow: 'hidden', minHeight: 0 }}>
+        <div className="card" style={{ flex: 1, padding: 0, display: 'grid', gridTemplateColumns: '360px 1fr', overflow: 'hidden', minHeight: 0 }}>
           
           {/* Left Pane: Inbox List */}
           <div style={{ borderRight: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
             
             {/* Search Header */}
-            <div style={{ padding: '14px 16px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Search size={16} color="var(--text-secondary)" />
+            <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--bg-elevated)' }}>
+              <Search size={15} color="var(--text-tertiary)" />
               <input
                 type="text"
-                placeholder="Search inbox, senders, or tags..."
+                placeholder="Search mail or topics..."
                 style={{ border: 'none', background: 'transparent', outline: 'none', fontSize: '13px', width: '100%', color: 'var(--text-primary)' }}
               />
             </div>
@@ -250,174 +384,168 @@ export default function Workspace() {
                     key={email.id}
                     onClick={() => setSelectedEmailId(email.id)}
                     style={{
-                      padding: '14px 16px', borderBottom: '1px solid var(--border-subtle)', cursor: 'pointer',
-                      backgroundColor: isSelected ? 'rgba(51, 92, 255, 0.06)' : 'transparent',
+                      padding: '14px 16px',
+                      borderBottom: '1px solid var(--border-subtle)',
+                      cursor: 'pointer',
+                      backgroundColor: isSelected ? 'var(--accent-primary-subtle)' : 'transparent',
                       borderLeft: isSelected ? '3px solid var(--accent-primary)' : '3px solid transparent',
-                      transition: 'background-color 0.15s'
+                      transition: 'background-color 0.15s',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = 'var(--bg-elevated)';
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isSelected) e.currentTarget.style.backgroundColor = 'transparent';
                     }}
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {/* Avatar */}
-                        <div style={{ width: '26px', height: '26px', borderRadius: '50%', backgroundColor: email.avatarColor, color: '#fff', fontSize: '11px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                          {email.initials}
-                        </div>
-                        <span style={{ fontSize: '13px', fontWeight: email.unread ? '700' : '600', color: 'var(--text-primary)' }}>
-                          {email.sender}
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        {email.unread && (
-                          <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: 'var(--accent-primary)' }}></span>
-                        )}
-                        <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>{email.timestamp}</span>
-                      </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                      <span style={{ fontWeight: email.unread ? '700' : '600', fontSize: '13px', color: 'var(--text-primary)' }}>
+                        {email.sender}
+                      </span>
+                      <span className="mono-font" style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
+                        {email.timestamp}
+                      </span>
                     </div>
 
-                    <div style={{ fontSize: '13px', fontWeight: email.unread ? '600' : '500', color: isSelected ? 'var(--accent-primary)' : 'var(--text-primary)', marginBottom: '3px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '13px', fontWeight: email.unread ? '600' : '500', color: isSelected ? 'var(--accent-primary)' : 'var(--text-primary)', marginBottom: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {email.subject}
                     </div>
 
-                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: '1.4' }}>
                       {email.preview}
                     </div>
                   </div>
                 );
               })}
             </div>
-
-            {/* Folder Footer */}
-            <div style={{ padding: '10px 16px', borderTop: '1px solid var(--border-subtle)', backgroundColor: 'var(--bg-elevated)', fontSize: '11px', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between' }}>
-              <span>4 messages in Inbox</span>
-              <span>Encrypted TLS 1.3</span>
-            </div>
           </div>
 
-          {/* Right Pane: Email Reading & Reply Box */}
-          <div style={{ display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-base)', overflow: 'hidden' }}>
+          {/* Right Pane: Email Detail & Typing Capture Area */}
+          <div style={{ display: 'flex', flexDirection: 'column', backgroundColor: 'var(--bg-surface)', overflow: 'hidden' }}>
             
-            {/* Action Bar */}
-            <div style={{ padding: '12px 20px', borderBottom: '1px solid var(--border-subtle)', backgroundColor: 'var(--bg-surface)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button title="Reply" style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--bg-base)', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: '500' }}>
-                  <Reply size={14} /> Reply
-                </button>
-                <button title="Archive" style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--bg-base)', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: '500' }}>
-                  <Archive size={14} /> Archive
-                </button>
-                <button title="Delete" style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid var(--border-subtle)', background: 'var(--bg-base)', cursor: 'pointer', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: '500' }}>
-                  <Trash2 size={14} /> Delete
-                </button>
+            {/* Header */}
+            <div style={{ padding: '16px 24px', borderBottom: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    backgroundColor: 'var(--accent-primary-subtle)',
+                    border: '1px solid var(--accent-primary-border)',
+                    color: 'var(--accent-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: '700',
+                    fontSize: '13px',
+                  }}
+                >
+                  {selectedEmail.initials}
+                </div>
+                <div>
+                  <div style={{ fontWeight: '600', fontSize: '14px', color: 'var(--text-primary)' }}>
+                    {selectedEmail.sender}
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    {selectedEmail.senderEmail} • {selectedEmail.title}
+                  </div>
+                </div>
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '11px', backgroundColor: 'rgba(51, 92, 255, 0.08)', color: 'var(--accent-primary)', padding: '3px 8px', borderRadius: '4px', fontWeight: '600' }}>
-                  {selectedEmail.tag}
-                </span>
+                <StatusBadge status="INFO" label={selectedEmail.tag} size="sm" />
               </div>
             </div>
 
-            {/* Message Body Content */}
-            <div style={{ flex: 1, padding: '24px', overflowY: 'auto' }}>
-              <h2 className="display-font" style={{ fontSize: '18px', marginBottom: '16px', color: 'var(--text-primary)' }}>
-                {selectedEmail.subject}
-              </h2>
-
-              {/* Sender Info */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', paddingBottom: '16px', borderBottom: '1px solid var(--border-subtle)', marginBottom: '20px' }}>
-                <div style={{ width: '40px', height: '40px', borderRadius: '50%', backgroundColor: selectedEmail.avatarColor, color: '#fff', fontSize: '15px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  {selectedEmail.initials}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontWeight: '600', fontSize: '14px', color: 'var(--text-primary)' }}>{selectedEmail.sender}</span>
-                    <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>&lt;{selectedEmail.senderEmail}&gt;</span>
-                  </div>
-                  <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{selectedEmail.title} • To: You &lt;alice.smith@acmecorp.internal&gt;</div>
-                </div>
-                <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-                  {selectedEmail.timestamp} (Today)
+            {/* Email Body & Live Typing Capture Box */}
+            <div style={{ flex: 1, padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <h2 className="display-font" style={{ fontSize: '18px', fontWeight: '700', marginBottom: '16px', color: 'var(--text-primary)' }}>
+                  {selectedEmail.subject}
+                </h2>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', color: 'var(--text-secondary)', fontSize: '13px', lineHeight: '1.6' }}>
+                  {selectedEmail.body.map((p, idx) => (
+                    <p key={idx}>{p}</p>
+                  ))}
                 </div>
               </div>
 
-              {/* Paragraphs */}
-              <div style={{ color: 'var(--text-primary)', fontSize: '14px', lineHeight: '1.7', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                {selectedEmail.body.map((p, idx) => (
-                  <p key={idx} style={{ margin: 0 }}>{p}</p>
-                ))}
-              </div>
+              {/* Interactive Biometric Capture Typing Area */}
+              <div style={{ marginTop: '24px', borderTop: '1px solid var(--border-subtle)', paddingTop: '16px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <span style={{ fontSize: '13px', fontWeight: '600', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Reply size={15} color="var(--accent-primary)" />
+                    Draft Reply (Streams Live Biometric Cadence)
+                  </span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-tertiary)' }}>
+                    Passive hold & flight timing active
+                  </span>
+                </div>
 
-              {/* Reply Box Section */}
-              <div style={{ marginTop: '32px', borderTop: '1px solid var(--border-subtle)', paddingTop: '20px' }}>
-                <div className="card" style={{ padding: '16px', backgroundColor: 'var(--bg-surface)' }}>
-                  <div style={{ fontSize: '13px', fontWeight: '600', marginBottom: '12px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Reply size={15} color="var(--accent-primary)" />
-                      Reply to {selectedEmail.sender}
-                    </span>
-                    <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-                      Typing here streams live biometrics
-                    </span>
-                  </div>
+                <form onSubmit={handleSendReply}>
+                  <textarea
+                    className="input-field"
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder={`Type your reply to ${selectedEmail.sender}... Natural keypress hold latencies and flight transitions stream to the TrustLoop engine.`}
+                    style={{ minHeight: '90px', width: '100%', resize: 'vertical', fontSize: '13px', marginBottom: '12px', lineHeight: '1.5' }}
+                    required
+                  />
 
-                  <form onSubmit={handleSendReply}>
-                    <textarea
-                      className="input-field"
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      placeholder={`Draft your reply to ${selectedEmail.sender}... (e.g. Thanks, I have reviewed the requirements and will verify the deployment.)`}
-                      style={{ minHeight: '90px', width: '100%', resize: 'vertical', fontSize: '13px', marginBottom: '12px', lineHeight: '1.5' }}
-                      required
-                    />
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ display: 'flex', gap: '8px' }}>
-                        <button type="button" style={{ background: 'none', border: 'none', padding: '6px', cursor: 'pointer', color: 'var(--text-secondary)' }}>
-                          <Paperclip size={16} />
-                        </button>
-                      </div>
-
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                        {replySentSuccess && (
-                          <span style={{ color: 'var(--accent-trust)', fontSize: '12px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <CheckCircle2 size={14} /> Reply Sent Successfully
-                          </span>
-                        )}
-                        <button type="submit" className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '8px 16px', fontSize: '13px' }}>
-                          <Send size={14} /> Send Reply
-                        </button>
-                      </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: '8px', color: 'var(--text-tertiary)', fontSize: '12px' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                        <Radio size={13} color="var(--accent-trust)" className="animate-pulse-dot" />
+                        Continuous Biometric Stream
+                      </span>
                     </div>
-                  </form>
-                </div>
-              </div>
 
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                      {replySentSuccess && (
+                        <span style={{ color: 'var(--accent-trust)', fontSize: '12px', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <CheckCircle2 size={14} /> Reply Sent & Cadence Verified
+                        </span>
+                      )}
+                      <Button type="submit" variant="primary" size="sm" iconRight={<Send size={13} />}>
+                        Send Reply
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
-
         </div>
       )}
 
       {/* KANBAN BOARD VIEW */}
       {activeView === 'kanban' && (
-        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '20px', overflowY: 'auto', minHeight: 0 }}>
-          
+        <div style={{ flex: 1, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', overflowY: 'auto', minHeight: 0 }}>
           {[
             { key: 'todo', title: 'To Do', color: 'var(--text-secondary)' },
             { key: 'in_progress', title: 'In Progress', color: 'var(--accent-primary)' },
             { key: 'done', title: 'Done', color: 'var(--accent-trust)' },
           ].map((col) => {
             const tasks = kanbanTasks[col.key] || [];
-
             return (
-              <div key={col.key} style={{ backgroundColor: 'var(--bg-elevated)', borderRadius: '10px', padding: '16px', display: 'flex', flexDirection: 'column', border: '1px solid var(--border-subtle)' }}>
-                
+              <div
+                key={col.key}
+                style={{
+                  backgroundColor: 'var(--bg-surface)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '16px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  border: '1px solid var(--border-subtle)',
+                }}
+              >
                 {/* Column Header */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: col.color }}></span>
+                    <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: col.color }} />
                     <span style={{ fontWeight: '600', fontSize: '14px', color: 'var(--text-primary)' }}>{col.title}</span>
-                    <span style={{ backgroundColor: 'var(--bg-surface)', padding: '2px 8px', borderRadius: '10px', fontSize: '12px', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' }}>
+                    <span style={{ backgroundColor: 'var(--bg-elevated)', padding: '2px 8px', borderRadius: '10px', fontSize: '11px', color: 'var(--text-tertiary)', border: '1px solid var(--border-subtle)' }}>
                       {tasks.length}
                     </span>
                   </div>
@@ -425,7 +553,7 @@ export default function Workspace() {
                   <button
                     type="button"
                     onClick={() => setAddingToColumn(addingToColumn === col.key ? null : col.key)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', borderRadius: '4px', color: 'var(--text-secondary)' }}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: 'var(--text-secondary)' }}
                     title="Add task"
                   >
                     <Plus size={16} />
@@ -434,32 +562,23 @@ export default function Workspace() {
 
                 {/* Add Task Input */}
                 {addingToColumn === col.key && (
-                  <div style={{ marginBottom: '12px', padding: '10px', backgroundColor: 'var(--bg-surface)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
+                  <div style={{ marginBottom: '12px', padding: '10px', backgroundColor: 'var(--bg-elevated)', borderRadius: '8px', border: '1px solid var(--border-subtle)' }}>
                     <input
                       type="text"
                       className="input-field"
                       value={newTaskTitle}
                       onChange={(e) => setNewTaskTitle(e.target.value)}
-                      placeholder="Task description..."
+                      placeholder="Task description (typing captures biometrics)..."
                       style={{ fontSize: '13px', marginBottom: '8px' }}
                       autoFocus
                     />
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
-                      <button
-                        type="button"
-                        onClick={() => { setAddingToColumn(null); setNewTaskTitle(''); }}
-                        style={{ padding: '4px 8px', fontSize: '12px', background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)' }}
-                      >
+                      <Button size="sm" variant="outline" onClick={() => { setAddingToColumn(null); setNewTaskTitle(''); }}>
                         Cancel
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleAddTask(col.key)}
-                        className="btn-primary"
-                        style={{ padding: '4px 10px', fontSize: '12px' }}
-                      >
-                        Add
-                      </button>
+                      </Button>
+                      <Button size="sm" variant="primary" onClick={() => handleAddTask(col.key)}>
+                        Add Task
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -470,13 +589,19 @@ export default function Workspace() {
                     <div
                       key={task.id}
                       className="card"
-                      style={{ padding: '14px', cursor: 'grab', backgroundColor: 'var(--bg-surface)', border: '1px solid var(--border-subtle)', boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}
+                      style={{
+                        padding: '14px',
+                        cursor: 'pointer',
+                        backgroundColor: 'var(--bg-elevated)',
+                        border: '1px solid var(--border-subtle)',
+                        boxShadow: 'var(--shadow-sm)',
+                      }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: '600', backgroundColor: `${task.tagColor}15`, color: task.tagColor, padding: '2px 6px', borderRadius: '4px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                        <span style={{ fontSize: '11px', fontWeight: '600', backgroundColor: 'var(--accent-primary-subtle)', color: 'var(--accent-primary)', padding: '2px 6px', borderRadius: '4px' }}>
                           {task.tag}
                         </span>
-                        <span style={{ fontSize: '11px', color: task.priority === 'High' ? 'var(--accent-danger)' : 'var(--text-secondary)', fontWeight: task.priority === 'High' ? '600' : 'normal' }}>
+                        <span style={{ fontSize: '11px', color: task.priority === 'High' ? 'var(--accent-danger)' : 'var(--text-tertiary)', fontWeight: task.priority === 'High' ? '600' : 'normal' }}>
                           {task.priority} Priority
                         </span>
                       </div>
@@ -485,30 +610,71 @@ export default function Workspace() {
                         {task.title}
                       </div>
 
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <div style={{ width: '22px', height: '22px', borderRadius: '50%', backgroundColor: 'var(--accent-primary)', color: '#fff', fontSize: '10px', fontWeight: '700', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            {task.assigneeInitials}
-                          </div>
-                          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{task.assignee}</span>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--text-secondary)' }}>
-                          <Clock size={12} />
-                          <span>{task.dueDate}</span>
-                        </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px', fontSize: '11px', color: 'var(--text-tertiary)' }}>
+                        <span>{task.assignee}</span>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                          <Clock size={12} /> {task.dueDate}
+                        </span>
                       </div>
                     </div>
                   ))}
                 </div>
-
               </div>
             );
           })}
-
         </div>
       )}
 
+      {/* STEP-UP Re-Authentication Challenge Modal */}
+      <Modal
+        isOpen={stepUpOpen}
+        onClose={() => setStepUpOpen(false)}
+        title="Step-Up Identity Verification Required"
+        subtitle="Your behavioral trust score dipped into the STEP-UP caution tier. Verify your account password to confirm authorized operation."
+      >
+        <form onSubmit={handleVerifyStepUp} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div
+            style={{
+              padding: '12px 14px',
+              borderRadius: 'var(--radius-sm)',
+              backgroundColor: 'var(--accent-warn-subtle)',
+              border: '1px solid var(--accent-warn-border)',
+              color: 'var(--accent-warn)',
+              fontSize: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+          >
+            <AlertTriangle size={16} style={{ flexShrink: 0 }} />
+            <span>Graduated Defense: Re-verifying identity restores continuous trust score to 100%.</span>
+          </div>
+
+          <div>
+            <label style={{ display: 'block', marginBottom: '6px', fontSize: '13px', color: 'var(--text-secondary)' }}>
+              Account Password
+            </label>
+            <input
+              type="password"
+              className="input-field"
+              value={stepUpPassword}
+              onChange={(e) => setStepUpPassword(e.target.value)}
+              placeholder="Enter your account password"
+              required
+              autoFocus
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '8px' }}>
+            <Button type="button" variant="outline" onClick={() => setStepUpOpen(false)}>
+              Dismiss
+            </Button>
+            <Button type="submit" variant="primary" loading={stepUpLoading}>
+              Verify & Clear Challenge
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

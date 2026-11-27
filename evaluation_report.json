@@ -1,0 +1,92 @@
+{
+  "timestamp": "2026-10-28T15:33:23.641227",
+  "execution_time_seconds": 41.18,
+  "cmu_keystroke": {
+    "dataset_name": "CMU Keystroke Dynamics Benchmark (Killourhy & Maxion, 2009)",
+    "user_count": 51,
+    "total_evaluations": 22950,
+    "models": {
+      "isolation_forest": {
+        "name": "Isolation Forest (TrustLoop Engine)",
+        "mean_eer": 0.09086274509803924,
+        "std_eer": 0.06778028795750053,
+        "mean_auc": 0.9595937254901961,
+        "std_auc": 0.04767529051129535,
+        "eer_percent": "9.09%"
+      },
+      "manhattan_scaled": {
+        "name": "Manhattan Scaled Distance (MSD)",
+        "mean_eer": 0.10881372549019608,
+        "std_eer": 0.06888815607130908,
+        "mean_auc": 0.9434654901960783,
+        "std_auc": 0.05252080910901497,
+        "eer_percent": "10.88%"
+      },
+      "gaussian_mixture": {
+        "name": "Gaussian Mixture Model (GMM)",
+        "mean_eer": 0.09975490196078432,
+        "std_eer": 0.0647295559782952,
+        "mean_auc": 0.9550788235294118,
+        "std_auc": 0.04222686467850416,
+        "eer_percent": "9.98%"
+      }
+    }
+  },
+  "balabit_mouse": {
+    "dataset_name": "Balabit Mouse Dynamics Challenge (F\u00fcl\u00f6p et al., 2016)",
+    "user_count": 10,
+    "mean_eer": 0.3498,
+    "mean_auc": 0.7077,
+    "eer_percent": "34.98%"
+  },
+  "comparison_table": [
+    {
+      "model": "Isolation Forest (TrustLoop Engine)",
+      "modality": "Keystroke Dynamics",
+      "dataset": "CMU Benchmark (Killourhy & Maxion, 2009)",
+      "users": 51,
+      "eer": "9.09%",
+      "auc": 0.9596,
+      "std_eer": "\u00b16.78%",
+      "std_auc": "\u00b10.0477",
+      "type": "Unsupervised Tree Ensemble"
+    },
+    {
+      "model": "Manhattan Scaled Distance (MSD)",
+      "modality": "Keystroke Dynamics",
+      "dataset": "CMU Benchmark (Killourhy & Maxion, 2009)",
+      "users": 51,
+      "eer": "10.88%",
+      "auc": 0.9435,
+      "std_eer": "\u00b16.89%",
+      "std_auc": "\u00b10.0525",
+      "type": "Statistical Baseline (kuntojirohan reference)"
+    },
+    {
+      "model": "Gaussian Mixture Model (GMM)",
+      "modality": "Keystroke Dynamics",
+      "dataset": "CMU Benchmark (Killourhy & Maxion, 2009)",
+      "users": 51,
+      "eer": "9.98%",
+      "auc": 0.9551,
+      "std_eer": "\u00b16.47%",
+      "std_auc": "\u00b10.0422",
+      "type": "Probabilistic Density Detector"
+    },
+    {
+      "model": "Isolation Forest (Mouse Kinematics)",
+      "modality": "Mouse Kinematics (Vel, Acc, Jerk, Angle, Curv)",
+      "dataset": "Balabit Mouse Challenge (F\u00fcl\u00f6p et al., 2016)",
+      "users": 10,
+      "eer": "34.98%",
+      "auc": 0.7077,
+      "std_eer": "\u00b17.07%",
+      "std_auc": "\u00b10.0786",
+      "type": "Continuous Interaction Modeling"
+    }
+  ],
+  "auc": 0.9596,
+  "eer": 0.0909,
+  "eer_percent": "9.09%",
+  "chart_file": "evaluation_results.png"
+}

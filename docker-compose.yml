@@ -7,26 +7,50 @@ services:
       dockerfile: Dockerfile
     container_name: trustloop-backend
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT:-8000}:8000"
     environment:
-      - FRONTEND_URL=http://localhost:5173
-      - API_RATE_LIMIT_PER_MINUTE=120
+      - DATABASE_URL=sqlite:////app/data/trustloop.db
+      - FRONTEND_URL=http://localhost:${FRONTEND_PORT:-5173}
+      - ALLOWED_ORIGINS=http://localhost:${FRONTEND_PORT:-5173},http://127.0.0.1:${FRONTEND_PORT:-5173},http://localhost:3000,http://127.0.0.1:3000,http://localhost:80
+      - JWT_SECRET=${JWT_SECRET:-trustloop_super_secret_production_key_change_me_in_prod}
+      - JWT_ALGORITHM=${JWT_ALGORITHM:-HS256}
+      - ACCESS_TOKEN_EXPIRE_HOURS=${ACCESS_TOKEN_EXPIRE_HOURS:-8}
+      - API_RATE_LIMIT_PER_MINUTE=${API_RATE_LIMIT_PER_MINUTE:-120}
+      - LOGIN_MAX_ATTEMPTS=${LOGIN_MAX_ATTEMPTS:-5}
+      - LOGIN_LOCKOUT_MINUTES=${LOGIN_LOCKOUT_MINUTES:-15}
     env_file:
-      - ./backend/.env.example
+      - .env
     volumes:
-      - backend-db:/app
+      - trustloop-db-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8000/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        - VITE_API_URL=http://localhost:${BACKEND_PORT:-8000}
+        - VITE_WS_URL=ws://localhost:${BACKEND_PORT:-8000}
     container_name: trustloop-frontend
     ports:
-      - "5173:80"
+      - "${FRONTEND_PORT:-5173}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:80/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
     restart: unless-stopped
 
 volumes:
-  backend-db:
+  trustloop-db-data:
+    name: trustloop-db-data

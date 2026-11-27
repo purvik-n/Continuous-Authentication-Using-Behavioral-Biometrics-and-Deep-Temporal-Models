@@ -2,6 +2,8 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { motion } from 'framer-motion';
 import { Shield, Fingerprint, Activity, Lock, Search, FileText, ChevronRight, Zap, Network, Crosshair, Server, Database, Code, Globe, LogIn } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import DemoLanding from './demo/DemoLanding';
+import { API_BASE_URL } from '../config';
 
 // Lazy load the 3D Hero to avoid blocking the main thread
 const Hero3D = React.lazy(() => import('../components/Hero3D'));
@@ -32,8 +34,23 @@ const FadeIn = ({ children, delay = 0 }: { children: React.ReactNode, delay?: nu
 );
 
 export default function Landing() {
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(() => {
+    return localStorage.getItem('trustloop_demo_mode') === 'true';
+  });
   const [isImpostor, setIsImpostor] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    fetch(`${API_BASE_URL}/api/demo/status`)
+      .then(res => res.json())
+      .then(data => {
+        if (typeof data.demo_mode === 'boolean') {
+          setIsDemoMode(data.demo_mode);
+          localStorage.setItem('trustloop_demo_mode', String(data.demo_mode));
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -43,11 +60,15 @@ export default function Landing() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
+  if (isDemoMode) {
+    return <DemoLanding />;
+  }
+
   return (
     <div style={{ backgroundColor: 'var(--bg-base)', minHeight: '100vh', color: 'var(--text-primary)', overflowX: 'hidden' }}>
       <style>{`
         .glass-nav {
-          background: ${scrolled ? 'rgba(255, 255, 255, 0.85)' : 'transparent'};
+          background: ${scrolled ? 'rgba(17, 23, 38, 0.85)' : 'transparent'};
           backdrop-filter: ${scrolled ? 'blur(12px)' : 'none'};
           border-bottom: ${scrolled ? '1px solid var(--border-subtle)' : '1px solid transparent'};
           transition: all 0.3s ease;
@@ -152,16 +173,16 @@ export default function Landing() {
             style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '80px' }}
           >
             <Link to="/login" className="btn-primary" style={{ fontSize: '16px', padding: '14px 32px' }}>Start Demo</Link>
-            <a href="https://github.com" target="_blank" rel="noreferrer" className="btn-primary" style={{ backgroundColor: 'white', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', fontSize: '16px', padding: '14px 32px' }}>View on GitHub</a>
+            <a href="https://github.com" target="_blank" rel="noreferrer" className="btn-primary" style={{ backgroundColor: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', fontSize: '16px', padding: '14px 32px' }}>View on GitHub</a>
           </motion.div>
 
           {/* 3D Scene Container */}
           <motion.div 
             initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 0.4 }}
-            style={{ position: 'relative', width: '100%', maxWidth: '1000px', height: '500px', margin: '0 auto', borderRadius: '24px', background: 'linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(255,255,255,0.1) 100%)', border: '1px solid rgba(255,255,255,0.4)', boxShadow: '0 24px 64px rgba(51, 92, 255, 0.1)', overflow: 'hidden' }}
+            style={{ position: 'relative', width: '100%', maxWidth: '1000px', height: '500px', margin: '0 auto', borderRadius: '24px', background: 'linear-gradient(180deg, var(--bg-surface) 0%, var(--bg-elevated) 100%)', border: '1px solid var(--border-subtle)', boxShadow: 'var(--shadow-card)', overflow: 'hidden' }}
           >
             {/* Top Interactive Toggle */}
-            <div style={{ position: 'absolute', top: '24px', left: '50%', transform: 'translateX(-50%)', zIndex: 20, display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(12px)', padding: '12px 24px', borderRadius: '32px', boxShadow: '0 4px 12px rgba(0,0,0,0.05)', border: '1px solid rgba(255,255,255,0.5)' }}>
+            <div style={{ position: 'absolute', top: '24px', left: '50%', transform: 'translateX(-50%)', zIndex: 20, display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(17, 23, 38, 0.85)', backdropFilter: 'blur(12px)', padding: '12px 24px', borderRadius: '32px', boxShadow: '0 4px 12px rgba(0,0,0,0.3)', border: '1px solid var(--border-subtle)' }}>
               <span style={{ fontSize: '14px', fontWeight: '600', color: 'var(--text-secondary)' }}>Interactive Demo</span>
               <div style={{ width: '1px', height: '16px', background: 'var(--border-subtle)' }} />
               <button 
@@ -173,7 +194,7 @@ export default function Landing() {
             </div>
 
             {/* Small live trust gauge overlay */}
-            <div style={{ position: 'absolute', bottom: '24px', right: '24px', zIndex: 20, background: 'rgba(255,255,255,0.9)', backdropFilter: 'blur(12px)', padding: '16px', borderRadius: '16px', border: '1px solid var(--border-subtle)', boxShadow: '0 8px 24px rgba(0,0,0,0.08)', width: '200px' }}>
+            <div style={{ position: 'absolute', bottom: '24px', right: '24px', zIndex: 20, background: 'rgba(17, 23, 38, 0.9)', backdropFilter: 'blur(12px)', padding: '16px', borderRadius: '16px', border: '1px solid var(--border-subtle)', boxShadow: '0 8px 24px rgba(0,0,0,0.4)', width: '200px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
                 <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>TRUST SCORE</span>
                 <span style={{ fontSize: '12px', fontWeight: '700', color: isImpostor ? 'var(--accent-danger)' : 'var(--accent-trust)' }}>{isImpostor ? 'CRITICAL' : 'SECURE'}</span>
@@ -201,7 +222,7 @@ export default function Landing() {
       </section>
 
       {/* 3. How it Works */}
-      <section id="how-it-works" style={{ backgroundColor: '#ffffff', padding: '96px 0', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section id="how-it-works" style={{ backgroundColor: 'var(--bg-surface)', padding: '96px 0', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="section-container">
           <FadeIn>
             <div style={{ textAlign: 'center', marginBottom: '64px' }}>
@@ -219,7 +240,7 @@ export default function Landing() {
             ].map((step, i) => (
               <FadeIn key={i} delay={i * 0.1}>
                 <div style={{ display: 'flex', gap: '24px', alignItems: 'flex-start' }}>
-                  <div className="display-font" style={{ fontSize: '48px', fontWeight: '700', color: 'rgba(51, 92, 255, 0.2)', lineHeight: '1' }}>
+                  <div className="display-font" style={{ fontSize: '48px', fontWeight: '700', color: 'rgba(56, 189, 248, 0.25)', lineHeight: '1' }}>
                     {step.num}
                   </div>
                   <div>
@@ -281,7 +302,7 @@ export default function Landing() {
                     <p style={{ color: 'var(--text-secondary)', lineHeight: '1.6', fontSize: '16px' }}>A comprehensive admin dashboard with live session drill-downs, policy threshold controls, strict RBAC, and an immutable audit log with CSV exports.</p>
                   </div>
                   <div style={{ flex: '1 1 300px', display: 'flex', justifyContent: 'center' }}>
-                    <div style={{ padding: '24px', background: 'white', borderRadius: '16px', boxShadow: '0 8px 24px rgba(0,0,0,0.05)', border: '1px solid var(--border-subtle)', width: '100%' }}>
+                    <div style={{ padding: '24px', background: 'var(--bg-elevated)', borderRadius: '16px', boxShadow: 'var(--shadow-card)', border: '1px solid var(--border-subtle)', width: '100%' }}>
                        <div style={{ fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '8px', fontWeight: '600' }}>LIVE AUDIT FEED</div>
                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}><span style={{ color: 'var(--accent-danger)' }}>Session Locked</span> <span className="mono-font">emp_01</span></div>
@@ -298,7 +319,7 @@ export default function Landing() {
       </section>
 
       {/* 5. What's New Timeline */}
-      <section style={{ backgroundColor: '#ffffff', padding: '96px 0', borderTop: '1px solid var(--border-subtle)' }}>
+      <section style={{ backgroundColor: 'var(--bg-base)', padding: '96px 0', borderTop: '1px solid var(--border-subtle)' }}>
         <div className="section-container">
           <FadeIn>
             <div style={{ textAlign: 'center', marginBottom: '48px' }}>
@@ -379,7 +400,7 @@ export default function Landing() {
       </section>
 
       {/* 7. Privacy By Design */}
-      <section style={{ backgroundColor: 'var(--bg-surface)', padding: '96px 0', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section id="security" style={{ backgroundColor: 'var(--bg-surface)', padding: '96px 0', borderTop: '1px solid var(--border-subtle)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="section-container">
           <FadeIn>
             <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>

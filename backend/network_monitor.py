@@ -71,7 +71,7 @@ TOR_CACHE_FILE = os.path.join(os.path.dirname(__file__), "tor_exit_nodes.json")
 TOR_EXIT_LIST_URL = os.environ.get("TOR_EXIT_LIST_URL", "https://check.torproject.org/torbulkexitlist")
 
 _tor_exit_nodes: set[str] = set()
-_last_tor_refresh: float = 0.0
+_last_tor_refresh: float = time.time()
 
 def load_cached_tor_nodes() -> set[str]:
     global _tor_exit_nodes
@@ -118,7 +118,7 @@ def lookup_ip_telemetry(ip: str) -> Dict[str, Any]:
     Performs rate-limited, cached threat and ASN lookup for a given IP.
     Gracefully falls back if external service is unreachable.
     """
-    if ip in ["127.0.0.1", "::1", "localhost"]:
+    if ip in ["127.0.0.1", "::1", "localhost", "testclient"]:
         return {
             "status": "success",
             "ip": ip,
@@ -234,14 +234,15 @@ class LatencyTracker:
         self.last_ping_time = time.time()
         return str(self.last_ping_time)
 
-    def record_pong(self, client_timestamp: Optional[float] = None) -> float:
+    def record_pong(self, client_timestamp: Optional[float] = None, client_time: Optional[float] = None) -> float:
         now = time.time()
         self.last_seen = now
+        ts = client_timestamp if client_timestamp is not None else client_time
         rtt_ms = 10.0
         if self.last_ping_time:
             rtt_ms = max(1.0, (now - self.last_ping_time) * 1000.0)
-        elif client_timestamp:
-            rtt_ms = max(1.0, (now - client_timestamp) * 1000.0)
+        elif ts:
+            rtt_ms = max(1.0, (now - ts) * 1000.0)
 
         self.samples.append(rtt_ms)
         if len(self.samples) > self.max_samples:

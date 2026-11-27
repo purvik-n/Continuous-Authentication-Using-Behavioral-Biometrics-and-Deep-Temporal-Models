@@ -15,6 +15,12 @@ import NetworkMap from './pages/admin/NetworkMap';
 import AuditLog from './pages/admin/AuditLog';
 import AdminEmployees from './pages/admin/AdminEmployees';
 import ModelEvaluation from './pages/admin/ModelEvaluation';
+import AttackSimulations from './pages/admin/AttackSimulations';
+import WhyTrustLoop from './pages/admin/WhyTrustLoop';
+import SessionDetail from './pages/admin/SessionDetail';
+import NotFound from './pages/NotFound';
+import { ToastProvider } from './contexts/ToastContext';
+import DemoChallenge from './pages/demo/DemoChallenge';
 
 import Workspace from './pages/employee/Workspace';
 import MyDevices from './pages/employee/MyDevices';
@@ -48,48 +54,60 @@ function App() {
   return (
     <ColdStartLoader>
       <AuthProvider>
-        <Router>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/login" element={<LoginRoute />} />
+        <ToastProvider>
+          <Router>
+            <Routes>
+              <Route path="/" element={<Landing />} />
+              <Route path="/login" element={<LoginRoute />} />
+              <Route path="/demo/challenge" element={<DemoChallenge />} />
 
-            {/* Employee Routes */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute role="employee">
-                  <EmployeeLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="workspace" element={<Workspace />} />
-              <Route path="overview" element={<EmployeeOverview />} />
-              <Route path="devices" element={<MyDevices />} />
-              <Route path="network" element={<EmployeeNetwork />} />
-              <Route path="alerts" element={<EmployeeAlerts />} />
-              <Route path="settings" element={<EmployeeSettings />} />
-              <Route index element={<Navigate to="workspace" replace />} />
-            </Route>
+              {/* Employee Routes */}
+              <Route
+                path="/dashboard"
+                element={
+                  <ProtectedRoute role="employee">
+                    <EmployeeLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="workspace" element={<Workspace />} />
+                <Route path="overview" element={<EmployeeOverview />} />
+                <Route path="devices" element={<MyDevices />} />
+                <Route path="network" element={<EmployeeNetwork />} />
+                <Route path="alerts" element={<EmployeeAlerts />} />
+                <Route path="settings" element={<EmployeeSettings />} />
+                <Route index element={<Navigate to="workspace" replace />} />
+              </Route>
 
-            {/* Admin Routes */}
-            <Route
-              path="/admin"
-              element={
-                <ProtectedRoute role="admin">
-                  <AdminLayout />
-                </ProtectedRoute>
-              }
-            >
-              <Route path="overview" element={<AdminOverview />} />
-              <Route path="employees" element={<AdminEmployees />} />
-              <Route path="network" element={<NetworkMap />} />
-              <Route path="audit" element={<AuditLog />} />
-              <Route path="policy" element={<PolicySettings />} />
-              <Route path="evaluation" element={<ModelEvaluation />} />
-              <Route index element={<Navigate to="overview" replace />} />
-            </Route>
-          </Routes>
-        </Router>
+              {/* Admin Routes */}
+              <Route
+                path="/admin"
+                element={
+                  <ProtectedRoute role="admin">
+                    <AdminLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route path="overview" element={<AdminOverview />} />
+                <Route path="sessions/:id" element={<SessionDetail />} />
+                <Route path="employees" element={<AdminEmployees />} />
+                <Route path="network" element={<NetworkMap />} />
+                <Route path="audit" element={<AuditLog />} />
+                <Route path="policy" element={<PolicySettings />} />
+                <Route path="evaluation" element={<ModelEvaluation />} />
+                <Route path="simulations" element={<AttackSimulations />} />
+                <Route path="why" element={<WhyTrustLoop />} />
+                <Route index element={<Navigate to="overview" replace />} />
+              </Route>
+
+              {/* Legacy /employee/ redirect */}
+              <Route path="/employee/*" element={<Navigate to="/dashboard/workspace" replace />} />
+
+              {/* 404 Catch-All Route */}
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Router>
+        </ToastProvider>
       </AuthProvider>
     </ColdStartLoader>
   );

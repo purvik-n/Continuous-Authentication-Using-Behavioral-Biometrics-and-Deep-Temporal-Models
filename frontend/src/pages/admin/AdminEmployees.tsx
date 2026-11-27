@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from "../../config";
-import { Users, Zap, Power, Plus, Edit2, UserX, Check, X, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Users, Zap, Power, Plus, Edit2, UserX, Check, X, AlertCircle, ShieldCheck, Eye } from 'lucide-react';
 
 export default function AdminEmployees() {
+  const navigate = useNavigate();
   const [employees, setEmployees] = useState<any[]>([]);
   const [simulatingMap, setSimulatingMap] = useState<Record<number, boolean>>({});
   
@@ -192,6 +194,32 @@ export default function AdminEmployees() {
                     <td style={{ padding: '14px 16px', opacity: emp.is_active ? 1 : 0.5 }}>
                       <div style={{ fontWeight: '600', fontSize: '14px' }}>{emp.full_name}</div>
                       <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>ID: {emp.username}</div>
+                      {/* Explainability Breakdown (Ranked Signals) */}
+                      {hasActive && sessionToControl?.explainability && sessionToControl.explainability.length > 0 && (
+                        <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                          {sessionToControl.explainability.slice(0, 2).map((sig: any, sIdx: number) => (
+                            <div key={sIdx} style={{
+                              fontSize: '11px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              color: sig.severity === 'critical' || sig.severity === 'high' ? 'var(--accent-danger)' : (sig.severity === 'medium' ? 'var(--accent-warn)' : 'var(--text-secondary)')
+                            }}>
+                              <span style={{
+                                textTransform: 'uppercase',
+                                fontSize: '9px',
+                                fontWeight: '700',
+                                padding: '1px 5px',
+                                borderRadius: '3px',
+                                backgroundColor: sig.severity === 'critical' || sig.severity === 'high' ? 'rgba(240, 68, 56, 0.15)' : 'rgba(255, 255, 255, 0.08)'
+                              }}>
+                                {sig.signal}
+                              </span>
+                              <span>{sig.reason}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td style={{ padding: '14px 16px', fontSize: '13px', opacity: emp.is_active ? 1 : 0.5 }}>
                       <span style={{ backgroundColor: 'var(--bg-elevated)', padding: '4px 8px', borderRadius: '4px', border: '1px solid var(--border-subtle)' }}>
@@ -217,8 +245,20 @@ export default function AdminEmployees() {
                            Deactivated
                         </span>
                       ) : hasActive ? (
-                        <span style={{ padding: '4px 8px', borderRadius: '4px', fontSize: '12px', fontWeight: '600', backgroundColor: isLocked ? 'rgba(240, 68, 56, 0.1)' : 'rgba(18, 183, 106, 0.1)', color: isLocked ? 'var(--accent-danger)' : 'var(--accent-trust)' }}>
-                          {isLocked ? 'Locked' : 'Monitoring'}
+                        <span style={{
+                          padding: '4px 8px',
+                          borderRadius: '4px',
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          letterSpacing: '0.03em',
+                          backgroundColor: sessionToControl?.state === 'LOCK' || isLocked
+                            ? 'rgba(240, 68, 56, 0.15)'
+                            : (sessionToControl?.state === 'STEP-UP' ? 'rgba(247, 144, 9, 0.15)' : 'rgba(18, 183, 106, 0.15)'),
+                          color: sessionToControl?.state === 'LOCK' || isLocked
+                            ? 'var(--accent-danger)'
+                            : (sessionToControl?.state === 'STEP-UP' ? 'var(--accent-warn)' : 'var(--accent-trust)')
+                        }}>
+                          {sessionToControl?.state || (isLocked ? 'LOCK' : 'MONITOR')}
                         </span>
                       ) : (
                         <span style={{ padding: '4px 8px', borderRadius: '4px', fontSize: '12px', color: 'var(--text-secondary)', backgroundColor: 'var(--bg-elevated)' }}>
@@ -228,6 +268,18 @@ export default function AdminEmployees() {
                     </td>
                     <td style={{ padding: '14px 16px', textAlign: 'right' }}>
                       <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                        {sessionToControl && (
+                          <button
+                            onClick={() => navigate(`/admin/sessions/${sessionToControl.session_id}`)}
+                            style={{
+                              padding: '6px 10px', fontSize: '12px', fontWeight: '600', borderRadius: '6px', cursor: 'pointer',
+                              backgroundColor: 'var(--bg-elevated)', color: 'var(--accent-primary)',
+                              border: '1px solid var(--border-subtle)', display: 'inline-flex', alignItems: 'center', gap: '4px'
+                            }}
+                          >
+                            <Eye size={13} /> Session
+                          </button>
+                        )}
                         {emp.is_active && hasActive && activeSession && (
                           <>
                             <button

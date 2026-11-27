@@ -1,0 +1,76 @@
+TRUSTLOOP ORIGINALITY & 5-GRAM SHINGLE OVERLAP REPORT
+============================================================
+Reference File: d:\PDF_DUMP\resume\palc\plagarism_check.pdf
+Report File: D:\Java Program\New folder\outputs\TrustLoop_Report.pdf
+Total Report 5-Grams: 10768
+Matching 5-Grams: 68 (0.6315%)
+
+LIST OF MATCHING 5-GRAMS:
+[1] 1 introduction 1 11 background
+[2] 1 introduction 11 background and
+[3] 10 visual output and demonstrations
+[4] 27 no 3 pp 379–423
+[5] 4 requirement specification 41 functional
+[6] 45 no 1 pp 5–32
+[7] 52 chapter 10 visual output
+[8] 7 testing and validation 71
+[9] 8 results and analysis 81
+[10] 8th ieee international conference on
+[11] and demonstrations this chapter presents
+[12] and throughput pipeline component median
+[13] bell system technical journal vol
+[14] chapter 1 introduction 11 background
+[15] chapter 10 visual output and
+[16] chapter 2 literature survey 21
+[17] chapter 3 project methodology 31
+[18] chapter 4 requirement specification 41
+[19] chapter 5 software design 51
+[20] chapter 7 testing and validation
+[21] chapter 8 results and analysis
+[22] cichonski t millar t grance
+[23] computer security incident handling guide
+[24] conference on data mining icdm
+[25] contents 1 introduction 1 11
+[26] demonstrations this chapter presents the
+[27] f t liu k m
+[28] gaps each of which is
+[29] ieee international conference on data
+[30] international conference on data mining
+[31] introduction 1 11 background and
+[32] journal vol 27 no 3
+[33] k m ting and zh
+[34] latency and throughput pipeline component
+[35] learning vol 45 no 1
+[36] liu k m ting and
+[37] m ting and zh zhou
+[38] machine learning vol 45 no
+[39] millar t grance and k
+[40] most critical web application security
+[41] nist special publication 80061 revision
+[42] objective of this project is
+[43] of contents 1 introduction 1
+[44] of this project is to
+[45] output and demonstrations this chapter
+[46] p cichonski t millar t
+[47] page 52 chapter 10 visual
+[48] primary objective of this project
+[49] remainder of this report is
+[50] special publication 80061 revision 2
+[51] system technical journal vol 27
+[52] t grance and k scarfone
+[53] t liu k m ting
+[54] t millar t grance and
+[55] table of contents 1 introduction
+[56] technical journal vol 27 no
+[57] ten most critical web application
+[58] the functional requirements define the
+[59] the mitre attck enterprise matrix
+[60] the owasp top 10 and
+[61] the persistence layer is implemented
+[62] the primary objective of this
+[63] the remainder of this report
+[64] the ten most critical web
+[65] visual output and demonstrations this
+[66] vol 27 no 3 pp
+[67] vol 45 no 1 pp
+[68] was evaluated in a controlled

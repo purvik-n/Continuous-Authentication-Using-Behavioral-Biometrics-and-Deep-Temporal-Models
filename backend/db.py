@@ -49,6 +49,8 @@ def _migrate_session_columns():
                 ("avg_latency_ms", "FLOAT DEFAULT 0.0"),
                 ("jitter_ms", "FLOAT DEFAULT 0.0"),
                 ("reconnect_count", "INTEGER DEFAULT 0"),
+                ("state", "VARCHAR DEFAULT 'MONITOR'"),
+                ("explainability", "TEXT DEFAULT '[]'"),
             ]
             for col_name, col_type in columns_to_add:
                 if col_name not in existing_columns:
@@ -81,10 +83,21 @@ def init_db():
             db.commit()
             
             # Seed default settings
-            db.add(Setting(key="lock_threshold", value="60"))
-            db.add(Setting(key="risk_threshold", value="80"))
+            db.add(Setting(key="lock_threshold", value="50"))
+            db.add(Setting(key="step_up_threshold", value="75"))
+            db.add(Setting(key="risk_threshold", value="75"))
             db.commit()
         else:
+            # Ensure settings exist
+            if not db.query(Setting).filter(Setting.key == "step_up_threshold").first():
+                db.add(Setting(key="step_up_threshold", value="75"))
+                db.commit()
+            if not db.query(Setting).filter(Setting.key == "lock_threshold").first():
+                db.add(Setting(key="lock_threshold", value="50"))
+                db.commit()
+            if not db.query(Setting).filter(Setting.key == "risk_threshold").first():
+                db.add(Setting(key="risk_threshold", value="75"))
+                db.commit()
             # Ensure admin user has updated password hash for admin123
             admin_user = db.query(User).filter(User.username == 'admin').first()
             if admin_user:
